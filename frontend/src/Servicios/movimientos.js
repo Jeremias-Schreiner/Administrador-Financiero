@@ -1,4 +1,4 @@
-import { esperar,generarIdMovimientos } from "./simulador"
+import { esperar, generarIdMovimientos } from "./simulador"
 
 //deberia mostrarse en el front en formato fecha dd/mm/yy
 let movimientos = [
@@ -7,8 +7,8 @@ let movimientos = [
         tipo: "Ingreso",
         monto: 1700000,
         descripcion: "Sueldo Mensual",
-        etiquetaId : 1003,
-        fecha: "2026-09-02", 
+        etiquetaId: 1003,
+        fecha: "2026-09-02",
         eliminado: false,
     },
     {
@@ -16,7 +16,7 @@ let movimientos = [
         tipo: "Gasto",
         monto: 5336.18,
         descripcion: "Comida + Speed",
-        etiquetaId : 1000,
+        etiquetaId: 1000,
         fecha: "2026-09-15",
         eliminado: false,
     },
@@ -25,7 +25,7 @@ let movimientos = [
         tipo: "Gasto",
         monto: 400000,
         descripcion: "Alquiler",
-        etiquetaId : 1001,
+        etiquetaId: 1001,
         fecha: "2026-09-07",
         eliminado: false,
     },
@@ -34,7 +34,7 @@ let movimientos = [
         tipo: "Deuda",
         monto: 54526.41,
         descripcion: "Deuda Mercadopago",
-        etiquetaId : 1004,
+        etiquetaId: 1004,
         fecha: "2026-09-06",
         eliminado: false,
     },
@@ -127,25 +127,83 @@ let movimientos = [
         etiquetaId: 1000,
         fecha: "2026-08-19",
         eliminado: false,
+    },
+    {
+        id: 1014,
+        tipo: "Ingreso",
+        monto: 1900000,
+        descripcion: "Sueldo Noviembre",
+        etiquetaId: 1003,
+        fecha: "2026-11-02",
+        eliminado: false,
+    },
+    {
+        id: 1015,
+        tipo: "Gasto",
+        monto: 430000,
+        descripcion: "Alquiler",
+        etiquetaId: 1001,
+        fecha: "2026-11-05",
+        eliminado: false,
+    },
+    {
+        id: 1016,
+        tipo: "Gasto",
+        monto: 52300,
+        descripcion: "Supermercado",
+        etiquetaId: 1000,
+        fecha: "2026-11-08",
+        eliminado: false,
+    },
+    {
+        id: 1017,
+        tipo: "Gasto",
+        monto: 21500,
+        descripcion: "Nafta",
+        etiquetaId: 1006,
+        fecha: "2026-11-14",
+        eliminado: false,
+    },
+    {
+        id: 1018,
+        tipo: "Ahorro",
+        monto: 150000,
+        descripcion: "Plazo fijo",
+        etiquetaId: 1005,
+        fecha: "2026-11-20",
+        eliminado: false,
+    },
+    {
+        id: 1019,
+        tipo: "Deuda",
+        monto: 90000,
+        descripcion: "Cuota notebook",
+        etiquetaId: 1004,
+        fecha: "2026-11-25",
+        eliminado: false,
     }
 ]
 
-export async function obtenerMovimientos({ pagina = 1, porPagina= 5 }={}){
+export async function obtenerMovimientos({ pagina = 1, porPagina = 5, mes, anio } = {}) {
     await esperar()
-    const inicioPagina = (pagina - 1) * porPagina
-    const finPagina = inicioPagina + porPagina
-    
-    const movimientosAux = movimientos
-        .filter((mov)=>!mov.eliminado)
-        .sort((movA,movB)=>{return movB.fecha.localeCompare(movA.fecha)})
-    
 
-    const paginaMovimiento = movimientosAux.slice(inicioPagina,finPagina)
-    const movimientosPaginas = {
+    const movimientosAux = movimientos
+        .filter((mov) => !mov.eliminado)
+        .filter((mov) => {
+            if (mes == null || anio == null) return true
+            const periodo = `${anio}-${String(mes).padStart(2, "0")}`
+            return mov.fecha.slice(0, 7) === periodo
+        })
+        .sort((movA, movB) => movB.fecha.localeCompare(movA.fecha))
+
+    const inicioPagina = (pagina - 1) * porPagina
+    const paginaMovimiento = movimientosAux.slice(inicioPagina, inicioPagina + porPagina)
+
+    return {
         movimientos: paginaMovimiento,
-        paginasCant: Math.ceil(movimientosAux.length/porPagina)
+        paginasCant: Math.ceil(movimientosAux.length / porPagina),
+        total: movimientosAux.length
     }
-    return movimientosPaginas
 }
 
 export async function crearMovimiento(movimiento) {
@@ -166,35 +224,35 @@ export async function crearMovimiento(movimiento) {
 
 export async function editarMovimiento(id, cambios) {
     await esperar()
-    const movimiento = movimientos.find((movimiento)=>{return movimiento.id === id})
+    const movimiento = movimientos.find((movimiento) => { return movimiento.id === id })
 
-    if (movimiento){
+    if (movimiento) {
         Object.assign(movimiento, cambios)
         return movimiento
     }
-    return null    
+    return null
 }
 
-export async function eliminarMovimiento(id){
+export async function eliminarMovimiento(id) {
     await esperar()
-    const movimiento = movimientos.find((movimiento)=> movimiento.id === id)
+    const movimiento = movimientos.find((movimiento) => movimiento.id === id)
 
-    if (movimiento){
+    if (movimiento) {
         movimiento.eliminado = true
         return movimiento
     }
     return null
 }
 
-export async function obtenerMovimientosEliminados(){
+export async function obtenerMovimientosEliminados() {
     await esperar()
-    return movimientos.filter((movimiento)=>{ return movimiento.eliminado})
+    return movimientos.filter((movimiento) => { return movimiento.eliminado })
 }
 
-export async function eliminarMovimientoDefinitivo(id){
+export async function eliminarMovimientoDefinitivo(id) {
     await esperar()
-    const movimientoEliminar = movimientos.find((movimiento)=>{return movimiento.id === id})
-    movimientos = movimientos.filter((movimiento)=>{return movimiento.id !== id})
+    const movimientoEliminar = movimientos.find((movimiento) => { return movimiento.id === id })
+    movimientos = movimientos.filter((movimiento) => { return movimiento.id !== id })
 
     if (movimientoEliminar)
         return movimientoEliminar
