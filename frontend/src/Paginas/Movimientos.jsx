@@ -7,7 +7,7 @@ import Movimiento from '../Componentes/Movimiento'
 import FormularioMovimiento from '../Componentes/FormularioMovimiento'
 import ConfirmarEliminacion from '../Componentes/ConfirmarEliminacion'
 
-import { obtenerMovimientos } from '../Servicios/movimientos'
+import { obtenerMovimientos, eliminarMovimiento } from '../Servicios/movimientos'
 
 function Movimientos({ etiquetas, etiquetasActivas }) {
   const [pagina, setPagina] = useState(1)
@@ -58,6 +58,11 @@ function Movimientos({ etiquetas, etiquetasActivas }) {
   async function manejarEliminacion() {
     cerrarModal()
     await recargarLista()
+  }
+
+  async function confirmarEliminacion() {
+    await eliminarMovimiento(movimientoEliminando.id)
+    await manejarEliminacion()
   }
 
   async function cargarPaginas(chequearCancelado) {
@@ -137,8 +142,25 @@ function Movimientos({ etiquetas, etiquetasActivas }) {
       >
         {movimientoEliminando ? (
           <ConfirmarEliminacion
-            movimiento={movimientoEliminando}
-            alConfirmar={manejarEliminacion}
+            mensaje={
+              <>
+                <p>
+                  ¿Seguro que querés eliminar{" "}
+                  <strong className="text-ink">"{movimientoEliminando.descripcion}"</strong>?
+                </p>
+                <p className="text-ink/50">
+                  {movimientoEliminando.tipo} de{" "}
+                  {movimientoEliminando.monto.toLocaleString("es-AR", {
+                    style: "currency",
+                    currency: "ARS",
+                  })}{" "}
+                  · {movimientoEliminando.fecha}
+                </p>
+                <p>Esta acción no se puede deshacer.</p>
+              </>
+            }
+            alConfirmar={confirmarEliminacion}
+            alCancelar={cerrarModal}
           />
         ) : (
           <FormularioMovimiento
