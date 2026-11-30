@@ -9,7 +9,7 @@ import ConfirmarEliminacion from '../Componentes/ConfirmarEliminacion'
 
 import { obtenerMovimientos, eliminarMovimiento } from '../Servicios/movimientos'
 
-function Movimientos({ etiquetas, etiquetasActivas }) {
+function Movimientos({ etiquetas, etiquetasActivas, mes, anio }) {
   const [pagina, setPagina] = useState(1)
   const [paginasData, setPaginasData] = useState(null)
   const [cargado, setCargado] = useState(true)
@@ -68,7 +68,7 @@ function Movimientos({ etiquetas, etiquetasActivas }) {
   async function cargarPaginas(chequearCancelado) {
     try {
       setCargado(true)
-      const mov = await obtenerMovimientos({ pagina })
+      const mov = await obtenerMovimientos({ pagina, mes, anio })
 
       if (chequearCancelado()) return
 
@@ -113,7 +113,7 @@ function Movimientos({ etiquetas, etiquetasActivas }) {
   return (
     <>
       {paginasCant === 0 ? (
-        <p>Todavía no hay movimientos. Apretá el botón + para cargar el primero.</p>
+        <p>Todavía no hay movimientos para ese período. Apretá el botón + para cargar el primero.</p>
       ) : (
         <ul className={cargado ? 'opacity-50' : ''}>
           {movimientos.map((movimiento) => {
