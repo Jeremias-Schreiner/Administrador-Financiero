@@ -22,6 +22,7 @@ function Panel() {
   const [etiquetas, setEtiquetas] = useState([])
   const [etiquetasActivas, setEtiquetasActivas] = useState([])
   const [errorEtiquetas, setErrorEtiquetas] = useState(null)
+  const [cargandoEtiquetas, setCargandoEtiquetas] = useState(true)
 
   useEffect(() => {
     let cancelado = false
@@ -38,8 +39,12 @@ function Panel() {
         setEtiquetas(todas)
         setEtiquetasActivas(activas)
         setErrorEtiquetas(null)
-      } catch (error) {
+      }
+      catch (error) {
         if (!cancelado) setErrorEtiquetas(error)
+      }
+      finally {
+        if (!cancelado) setCargandoEtiquetas(false)
       }
     }
 
@@ -84,6 +89,7 @@ function Panel() {
         <Etiquetas
           etiquetas={etiquetas}
           alCambiarEtiquetas={recargarEtiquetas}
+          cargando={cargandoEtiquetas}
         />
       )}
 

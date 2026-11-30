@@ -1,23 +1,23 @@
 import { useState } from "react"
 
-import FilaEtiqueta from "../Componentes/FilaEtiquetas"
-import FormularioEtiqueta from "../Componentes/FormularioEtiquetas"
+import FilaEtiqueta from "../Componentes/FilaEtiqueta"
+import FormularioEtiqueta from "../Componentes/FormularioEtiqueta"
 import Modal from "../Estructuras/Modal"
 import BarraAcciones from "../Estructuras/BarraAcciones"
 
-function Etiquetas({ etiquetas, alCambiarEtiquetas }) {
+function Etiquetas({ etiquetas, alCambiarEtiquetas, cargando }) {
   const POR_PAGINA = 5
   const [pagina, setPagina] = useState(1)
   const [modalActivo, setModalActivo] = useState(false)
 
   const paginasCant = Math.ceil(etiquetas.length / POR_PAGINA)
-  const paginaActual = Math.min(pagina, paginasCant)
+  const paginaActual = Math.min(pagina, Math.max(1, paginasCant))
   const inicio = (paginaActual - 1) * POR_PAGINA
   const etiquetasPagina = etiquetas.slice(inicio, inicio + POR_PAGINA)
   const activas = etiquetas.filter((etiqueta) => etiqueta.activa).length
 
-  if (etiquetas.length === 0) {
-    return <p>Todavía no hay etiquetas cargadas.</p>
+  if (cargando) {
+    return <p className="text-sm text-ink/60">Cargando etiquetas...</p>
   }
 
   async function manejarGuardado() {
@@ -27,7 +27,7 @@ function Etiquetas({ etiquetas, alCambiarEtiquetas }) {
     setPagina(Math.ceil(cantidadNueva / POR_PAGINA))
   }
 
-    return (
+  return (
     <>
       {etiquetas.length === 0 ? (
         <p className="text-sm text-ink/60">
