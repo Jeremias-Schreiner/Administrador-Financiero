@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Etiqueta from './Etiqueta'
-import AccionesMovimiento from './AccionesMovimiento'
+import AccionesFila from './AccionesFila'
 import { formatearFecha } from '../Utils/fechas'
 import { TIPOS_MOVIMIENTO } from '../Constantes/estilos'
 
@@ -33,10 +33,10 @@ function Movimiento({ movimiento, etiqueta, alEditar, alEliminar }) {
           {montoFormateado}
         </span>
 
-        <AccionesMovimiento
-          movimiento={movimiento}
-          alEditar={alEditar}
-          alEliminar={alEliminar}
+        <AccionesFila
+          descripcion={`movimiento ${movimiento.descripcion}`}
+          alEditar={()=> alEditar(movimiento)}
+          alEliminar={()=> alEliminar(movimiento)}
         />
       </div>
       {/* --- Fin de version Desktop */}
@@ -80,10 +80,10 @@ function Movimiento({ movimiento, etiqueta, alEditar, alEliminar }) {
 
             {/* Solo visible con el acordeon abierto: {expandido && (...)} lo garantiza */}
             <div className="pt-2">
-              <AccionesMovimiento
-                movimiento={movimiento}
-                alEditar={alEditar}
-                alEliminar={alEliminar}
+              <AccionesFila
+                descripcion={`movimiento ${movimiento.descripcion}`}
+                alEditar={() => alEditar(movimiento)}
+                alEliminar={() => alEliminar(movimiento)}
               />
             </div>
           </div>

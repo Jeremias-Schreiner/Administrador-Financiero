@@ -1,18 +1,17 @@
 import { useState } from "react";
 
-import Etiqueta from "./Etiqueta";
 import { COLORES_ETIQUETAS } from "../Constantes/estilos";
-import { crearEtiqueta } from "../Servicios/etiquetas";
+import { crearEtiqueta, editarEtiqueta } from "../Servicios/etiquetas";
 
 const OPCIONES_COLOR = Object.entries(COLORES_ETIQUETAS).map(([clave, clase]) => ({
     clase,
     nombre: clave.charAt(0) + clave.slice(1).toLowerCase(),
 }))
 
-function FormularioEtiqueta({ alGuardar }) {
+function FormularioEtiqueta({ alGuardar, etiquetaEditando }) {
 
-    const [nombre, setNombre] = useState("")
-    const [color, setColor] = useState(COLORES_ETIQUETAS.AZUL) // color por defecto
+    const [nombre, setNombre] = useState(etiquetaEditando?.nombre ?? "")
+    const [color, setColor] = useState(etiquetaEditando?.color ?? COLORES_ETIQUETAS.AZUL)
     const [enviando, setEnviando] = useState(false)
     const [error, setError] = useState(null)
 
@@ -32,11 +31,15 @@ function FormularioEtiqueta({ alGuardar }) {
         try {
             setEnviando(true)
             setError(null)//por si quedo un error de antes
-            await crearEtiqueta({ nombre: nombreLimpio, color })
+            if (etiquetaEditando) {
+                await editarEtiqueta(etiquetaEditando.id, { nombre: nombreLimpio, color })
+            } else {
+                await crearEtiqueta({ nombre: nombreLimpio, color })
+            }
             await alGuardar()
         }
         catch (e) {
-            setError("No se pudo crear la etiqueta")
+            setError("No se pudo guardar la etiqueta")
         }
         finally {
             setEnviando(false)
@@ -46,12 +49,12 @@ function FormularioEtiqueta({ alGuardar }) {
     return (
         <form className="flex flex-col gap-4" onSubmit={manejarEnvio}>
             <div>
-                <label htmlFor="NombreEtiquetaNueva" className={claseLabel}>
+                <label htmlFor="NombreEtiqueta" className={claseLabel}>
                     Nombre
                 </label>
                 <input
-                    id="NombreEtiquetaNueva"
-                    name="NombreEtiquetaNueva"
+                    id="NombreEtiqueta"
+                    name="NombreEtiqueta"
                     type="text"
                     required
                     maxLength={30}
@@ -69,14 +72,13 @@ function FormularioEtiqueta({ alGuardar }) {
                 <select
                     id="ColorEtiqueta"
                     name="ColorEtiqueta"
-                    className={claseInput} //El select es un tipo de input por eso el nombre de la variable
+                    className={claseInput}
                     value={color}
                     onChange={(evento) => setColor(evento.target.value)}
                 >
                     {
                         OPCIONES_COLOR.map((opcion) => {
                             return (
-                                //uso nombre como key pero podria usar los indices supongo tamb
                                 <option key={opcion.nombre} value={opcion.clase}>
                                     {opcion.nombre}
                                 </option>
@@ -92,7 +94,7 @@ function FormularioEtiqueta({ alGuardar }) {
                     disabled={enviando}
                     className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-blue-700 active:scale-95 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                 >
-                    {enviando ? "Creando..." : "Crear"}
+                    {enviando ? "Guardando..." : etiquetaEditando ? "Guardar cambios" : "Crear"}
                 </button>
             </div>
 

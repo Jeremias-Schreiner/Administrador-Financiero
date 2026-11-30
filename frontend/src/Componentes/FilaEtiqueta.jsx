@@ -1,4 +1,6 @@
-function FilaEtiqueta({ etiqueta }) {
+import AccionesFila from './AccionesFila'
+
+function FilaEtiqueta({ etiqueta, alEditar }) {
     const clasesEstado = etiqueta.activa
         ? 'bg-green-100 text-green-700'
         : 'bg-red-100 text-black/60'
@@ -21,6 +23,11 @@ function FilaEtiqueta({ etiqueta }) {
                 <span className={` ${clasesEstado} shrink-0 rounded-lg px-5 py-2 text-xs font-medium`}>
                     {etiqueta.activa ? 'Activa' : 'Desuso'}
                 </span>
+
+                <AccionesFila
+                    descripcion={`etiqueta ${etiqueta.nombre}`}
+                    alEditar={() => alEditar(etiqueta)}
+                />
             </div>
         </li>
     )

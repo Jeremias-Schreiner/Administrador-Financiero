@@ -15,16 +15,37 @@ function Etiquetas({ etiquetas, alCambiarEtiquetas, cargando }) {
   const inicio = (paginaActual - 1) * POR_PAGINA
   const etiquetasPagina = etiquetas.slice(inicio, inicio + POR_PAGINA)
   const activas = etiquetas.filter((etiqueta) => etiqueta.activa).length
+  const [etiquetaEditando, setEtiquetaEditando] = useState(null)
 
   if (cargando) {
     return <p className="text-sm text-ink/60">Cargando etiquetas...</p>
   }
 
-  async function manejarGuardado() {
+  function abrirCreacion() {
+    setEtiquetaEditando(null)
+    setModalActivo(true)
+  }
+
+  function abrirEdicion(etiqueta) {
+    setEtiquetaEditando(etiqueta)
+    setModalActivo(true)
+  }
+
+  function cerrarModal() {
     setModalActivo(false)
-    const cantidadNueva = etiquetas.length + 1
-    await alCambiarEtiquetas()
-    setPagina(Math.ceil(cantidadNueva / POR_PAGINA))
+    setEtiquetaEditando(null)
+  }
+
+  async function manejarGuardado() {
+    const esEdicion = etiquetaEditando !== null
+
+    cerrarModal()
+
+    const todas = await alCambiarEtiquetas()
+    if (!todas || esEdicion) return
+
+    // solo al crear: la nueva queda al final, ir a su página
+    setPagina(Math.max(1, Math.ceil(todas.length / POR_PAGINA)))
   }
 
   return (
@@ -36,7 +57,7 @@ function Etiquetas({ etiquetas, alCambiarEtiquetas, cargando }) {
       ) : (
         <ul>
           {etiquetasPagina.map((etiqueta) => (
-            <FilaEtiqueta key={etiqueta.id} etiqueta={etiqueta} />
+            <FilaEtiqueta key={etiqueta.id} etiqueta={etiqueta} alEditar={abrirEdicion} />
           ))}
         </ul>
       )}
@@ -48,18 +69,21 @@ function Etiquetas({ etiquetas, alCambiarEtiquetas, cargando }) {
       )}
 
       <Modal
-        titulo="Crear Etiqueta"
+        titulo={etiquetaEditando ? "Editar Etiqueta" : "Crear Etiqueta"}
         abierto={modalActivo}
-        alCerrar={() => setModalActivo(false)}
+        alCerrar={cerrarModal}
       >
-        <FormularioEtiqueta alGuardar={manejarGuardado} />
+        <FormularioEtiqueta
+          alGuardar={manejarGuardado}
+          etiquetaEditando={etiquetaEditando}
+        />
       </Modal>
 
       <BarraAcciones
         pagina={paginaActual}
         paginasCant={paginasCant}
         setPagina={setPagina}
-        alAgregar={() => setModalActivo(true)}
+        alAgregar={abrirCreacion}
         ariaLabelAgregar="Agregar etiqueta"
       />
     </>

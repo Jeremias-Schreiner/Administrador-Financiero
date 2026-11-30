@@ -1,4 +1,4 @@
-function AccionesMovimiento({ movimiento, alEditar, alEliminar }) {
+function AccionesFila({ descripcion, alEditar, alEliminar }) {
   const claseBoton =
     "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink/15 " +
     "bg-white text-ink/60 shadow-sm transition-colors " +
@@ -10,9 +10,9 @@ function AccionesMovimiento({ movimiento, alEditar, alEliminar }) {
       <button
         type="button"
         title="Editar"
-        aria-label={`Editar movimiento ${movimiento.descripcion}`}
+        aria-label={`Editar ${descripcion}`}
         className={claseBoton}
-        onClick={() => alEditar?.(movimiento)}
+        onClick={alEditar}
       >
         {/* boton editar */}
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -24,9 +24,9 @@ function AccionesMovimiento({ movimiento, alEditar, alEliminar }) {
       <button
         type="button"
         title="Eliminar"
-        aria-label={`Eliminar movimiento ${movimiento.descripcion}`}
+        aria-label={`Eliminar ${descripcion}`}
         className={`${claseBoton} hover:border-red-600 hover:text-red-600`}
-        onClick={() => alEliminar?.(movimiento)}
+        onClick={alEliminar}
       >
         {/* boton tacho */}
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -40,4 +40,4 @@ function AccionesMovimiento({ movimiento, alEditar, alEliminar }) {
   )
 }
 
-export default AccionesMovimiento
+export default AccionesFila

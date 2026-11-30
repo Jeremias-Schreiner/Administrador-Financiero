@@ -63,8 +63,10 @@ function Panel() {
       setEtiquetas(todas)
       setEtiquetasActivas(activas)
       setErrorEtiquetas(null)
+      return todas
     } catch (error) {
       setErrorEtiquetas(error)
+      return null
     }
   }
 
