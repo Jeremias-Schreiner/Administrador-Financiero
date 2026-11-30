@@ -28,7 +28,7 @@ function ConfirmarEliminacion({ mensaje, textoConfirmar = "Eliminar", alConfirma
           autoFocus
           disabled={eliminando}
           onClick={alCancelar}
-          className={`${claseBotonBase} border border-ink/15 bg-white text-ink/70 shadow-sm hover:bg-ink/5`}
+          className={`${claseBotonBase} border border-ink/15 bg-surface text-ink/70 shadow-sm hover:bg-ink/5`}
         >
           Cancelar
         </button>

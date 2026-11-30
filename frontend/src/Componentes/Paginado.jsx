@@ -9,13 +9,13 @@ function Paginado({ pagina, paginasCant, setPagina }) {
         onClick={() => setPagina((p) => p - 1)}
         disabled={pagina === 1}
         aria-label="Página anterior"
-        className="rounded bg-white px-3 py-1 text-blue-600 shadow disabled:opacity-40"
+        className="rounded bg-surface px-3 py-1 text-blue-600 shadow disabled:opacity-40 dark:text-blue-400"
       >
         ‹
       </button>
 
       {/* en celular: solo pagina/total, en desktop (>=640px): los numeros */}
-      <span className="sm:hidden tabular-nums text-blue-600">
+      <span className="sm:hidden tabular-nums text-blue-600 dark:text-blue-400">
         {pagina}/{paginasCant}
       </span>
 
@@ -26,11 +26,10 @@ function Paginado({ pagina, paginasCant, setPagina }) {
             type="button"
             onClick={() => setPagina(n)}
             aria-current={pagina === n ? 'page' : undefined}
-            className={`rounded px-3 py-1 shadow ${
-              pagina === n
-                ? 'bg-blue-600 text-white'
-                : 'bg-white text-blue-600'
-            }`}
+            className={`rounded px-3 py-1 shadow ${pagina === n
+              ? 'bg-blue-600 text-white'
+              : 'bg-surface text-blue-600 dark:text-blue-400'
+              }`}
           >
             {n}
           </button>
@@ -42,7 +41,7 @@ function Paginado({ pagina, paginasCant, setPagina }) {
         onClick={() => setPagina((p) => p + 1)}
         disabled={pagina === paginasCant}
         aria-label="Página siguiente"
-        className="rounded bg-white px-3 py-1 text-blue-600 shadow disabled:opacity-40"
+        className="rounded bg-surface px-3 py-1 text-blue-600 shadow disabled:opacity-40 dark:text-blue-400"
       >
         ›
       </button>

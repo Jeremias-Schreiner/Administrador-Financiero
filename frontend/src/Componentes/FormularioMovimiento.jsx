@@ -22,7 +22,7 @@ function FormularioMovimiento({ etiquetas, alGuardar, movimientoEditando }) {
     const [movimientoEnviado, setMovimientoEnviado] = useState(false)
 
     const claseCampo =
-        "w-full rounded-lg border border-ink/15 bg-white px-3 py-1 text-sm text-ink shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        "w-full rounded-lg border border-ink/15 bg-surface px-3 py-1 text-sm text-ink shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
     const claseLabel = "mb-1 block text-sm font-medium text-ink/70"
 
 

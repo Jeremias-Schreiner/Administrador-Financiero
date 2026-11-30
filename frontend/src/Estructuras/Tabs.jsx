@@ -15,11 +15,10 @@ function Tabs({ items, activa, alCambiar }) {
             role="tab"
             aria-selected={seleccionada}
             onClick={() => alCambiar(item.id)}
-            className={`shrink-0 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
-              seleccionada
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-ink/60 hover:text-ink'
-            }`}
+            className={`shrink-0 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${seleccionada
+              ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
+              : 'border-transparent text-ink/60 hover:text-ink'
+              }`}
           >
             {item.texto}
           </button>

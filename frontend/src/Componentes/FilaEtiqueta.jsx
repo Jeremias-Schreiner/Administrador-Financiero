@@ -2,8 +2,8 @@ import AccionesFila from './AccionesFila'
 
 function FilaEtiqueta({ etiqueta, alEditar, alEliminar }) {
     const clasesEstado = etiqueta.activa
-        ? 'bg-green-100 text-green-700'
-        : 'bg-red-100 text-black/60'
+        ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+        : 'bg-red-100 text-black/60 dark:bg-red-900/40 dark:text-red-300'
 
     return (
         <li className="border-b border-ink/10">

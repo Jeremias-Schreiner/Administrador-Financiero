@@ -15,7 +15,7 @@ function FormularioEtiqueta({ alGuardar, etiquetaEditando }) {
     const [enviando, setEnviando] = useState(false)
     const [error, setError] = useState(null)
 
-    const claseInput = "w-full rounded-lg border border-ink/15 bg-white px-3 py-1 text-sm text-ink shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+    const claseInput = "w-full rounded-lg border border-ink/15 bg-surface px-3 py-1 text-sm text-ink shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
     const claseLabel = "mb-1 block text-sm font-medium text-ink/70"
 
     async function manejarEnvio(evento) {

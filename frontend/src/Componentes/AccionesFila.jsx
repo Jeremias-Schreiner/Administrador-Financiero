@@ -7,7 +7,7 @@ function AccionesFila({
 }) {
   const claseBoton =
     "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink/15 " +
-    "bg-white text-ink/60 shadow-sm transition-colors " +
+    "bg-surface text-ink/60 shadow-sm transition-colors " +
     "hover:border-blue-600 hover:text-blue-600"
 
   return (
