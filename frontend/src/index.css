@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --paper: 247 245 240;    /* #F7F5F0 */
+  --ink: 28 35 33;         /* #1C2321 */
+  --surface: 255 255 255;  /* #FFFFFF */
+  --scrim: 28 35 33;       /* overlay del modal = ink en claro */
+}
+
+.dark {
+  --paper: 18 22 26;       /* #12161A */
+  --ink: 230 227 220;      /* #E6E3DC */
+  --surface: 26 32 36;     /* #1A2024 */
+  --scrim: 0 0 0;          /* negro puro */
+}
+
 body {
   @apply bg-paper text-ink;
 }
