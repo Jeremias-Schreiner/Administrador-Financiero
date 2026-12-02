@@ -21,6 +21,7 @@ Este README documenta el frontend: qué hace, cómo está armado, cómo fluyen l
 - [Modelo de datos](#modelo-de-datos)
 - [La capa de servicios](#la-capa-de-servicios)
 - [Paginación: dos estrategias](#paginación-dos-estrategias)
+- [Filtro mensual](#filtro-mensual)
 - [Diseño responsive](#diseño-responsive)
 - [Estilos y convenciones visuales](#estilos-y-convenciones-visuales)
 - [Estados de UI y accesibilidad](#estados-de-ui-y-accesibilidad)
@@ -35,14 +36,15 @@ Este README documenta el frontend: qué hace, cómo está armado, cómo fluyen l
 
 | Sección | Estado | Detalle |
 | --- | --- | --- |
-| Menú (movimientos) | Funcional | Lista paginada, crear, editar y eliminar (borrado lógico) |
-| Etiquetas | Lectura | Lista paginada en el cliente; el botón `+` todavía muestra un `alert` |
+| Movimientos | Funcional | Lista paginada y filtrada por mes/año, crear, editar y eliminar (borrado lógico) |
+| Etiquetas | Funcional | CRUD completo con borrado lógico ("Desuso") y paginado en el cliente |
 | Gráfico | Pendiente | Placeholder; `recharts` está instalado pero sin usar |
+| Tema | Funcional | Claro/oscuro con tokens CSS; oscuro por defecto y persistencia en `localStorage` |
 | Backend | Esqueleto | FastAPI con `GET /` que devuelve `{"status": "ok"}` |
 | Base de datos | Sin uso | Postgres levantado por Docker, sin modelos ni migraciones |
 | Autenticación | Pendiente | No existe login ni separación de usuarios |
 
-Todo el CRUD de movimientos y la lectura de etiquetas funcionan contra **mocks en memoria** (`src/Servicios/`). Al recargar la página, los datos vuelven al estado inicial.
+Todo el CRUD de movimientos y de etiquetas funciona contra **mocks en memoria** (`src/Servicios/`). Al recargar la página, los datos vuelven al estado inicial.
 
 ---
 
@@ -106,13 +108,13 @@ Administrador-Financiero/
 ├── backend/
 │   └── app/main.py            # FastAPI mínimo, sin endpoints de negocio
 └── frontend/
-    ├── index.html             # HTML base, fuentes y favicon
+    ├── index.html             # HTML base, fuentes, favicon y script anti-flash del tema
     ├── vite.config.js
-    ├── tailwind.config.js     # paleta y tipografías
+    ├── tailwind.config.js     # tokens de color, darkMode y tipografías
     └── src/
         ├── main.jsx           # punto de entrada de React
         ├── App.jsx            # renderiza Panel
-        ├── index.css          # directivas de Tailwind
+        ├── index.css          # directivas de Tailwind y variables de tema
         ├── Paginas/           # vistas de primer nivel
         │   ├── Panel.jsx
         │   ├── Movimientos.jsx
@@ -127,9 +129,12 @@ Administrador-Financiero/
         │   ├── Movimiento.jsx
         │   ├── FormularioMovimiento.jsx
         │   ├── ConfirmarEliminacion.jsx
-        │   ├── AccionesMovimiento.jsx
+        │   ├── AccionesFila.jsx
         │   ├── Etiqueta.jsx
-        │   ├── FilaEtiquetas.jsx
+        │   ├── FilaEtiqueta.jsx
+        │   ├── FormularioEtiqueta.jsx
+        │   ├── SelectorPeriodo.jsx
+        │   ├── BotonTema.jsx
         │   ├── Paginado.jsx
         │   └── BotonAgregar.jsx
         ├── Servicios/         # "API" simulada
@@ -137,9 +142,10 @@ Administrador-Financiero/
         │   ├── movimientos.js
         │   └── simulador.js
         ├── Constantes/
-        │   └── estilos.js     # colores de etiquetas y tipos de movimiento
+        │   ├── estilos.js     # colores de etiquetas y tipos de movimiento
+        │   └── fechas.js      # nombres de los meses
         └── Utils/
-            └── fechas.js      # conversión entre ISO y dd/mm/aa
+            └── fechas.js      # formato de fechas y período actual
 ```
 
 ### Qué va en cada carpeta
@@ -150,8 +156,8 @@ Administrador-Financiero/
 | `Estructuras/` | Envoltorios de layout sin lógica de negocio: marco, tabs, modal, barra inferior. |
 | `Componentes/` | Piezas de UI: filas, formularios, badges, paginador. |
 | `Servicios/` | Acceso a datos. Hoy mock; mañana HTTP. Los componentes no saben de dónde vienen los datos. |
-| `Constantes/` | Valores compartidos de presentación (colores, estilos por tipo). |
-| `Utils/` | Funciones puras sin React. |
+| `Constantes/` | Valores compartidos que no cambian: colores, estilos por tipo y nombres de meses. |
+| `Utils/` | Funciones puras sin React, como formatear una fecha o calcular el período actual. |
 
 La regla implícita: **las páginas hablan con los servicios; los componentes reciben props y emiten eventos**. Así, cambiar el mock por una API no obliga a tocar la UI.
 
@@ -165,7 +171,7 @@ index.html
         └── src/main.jsx
               └── <StrictMode>
                     └── <App>
-                          └── <Panel>        ← dueño de la vista y de las etiquetas
+                          └── <Panel>        ← dueño de la vista, las etiquetas y el período
                                 └── <Layout>
                                       ├── <Tabs>
                                       └── sección activa
@@ -174,7 +180,7 @@ index.html
 1. `index.html` carga `/src/main.jsx` como módulo ES.
 2. `main.jsx` monta React sobre `#root` y activa `StrictMode`.
 3. `App.jsx` solo devuelve `<Panel />`; no tiene lógica.
-4. `Panel` es el componente raíz real: mantiene la sección visible y el catálogo de etiquetas.
+4. `Panel` es el componente raíz real: mantiene la sección visible, el catálogo de etiquetas y el período seleccionado.
 5. `Layout` aplica el marco visual: fondo, ancho máximo, padding y título.
 
 > `StrictMode` ejecuta los efectos dos veces en desarrollo. Por eso `Panel` y `Movimientos` usan una bandera `cancelado` en el cleanup: evitan que la primera respuesta (la descartada) pise el estado.
@@ -184,14 +190,15 @@ index.html
 ```text
 Panel
 ├── Layout
-│   ├── header con título
+│   ├── header con título y BotonTema
 │   ├── Tabs
+│   ├── SelectorPeriodo        (salvo en Etiquetas)
 │   └── sección activa
 │
 ├── Movimientos
 │   ├── Movimiento
 │   │   ├── Etiqueta
-│   │   └── AccionesMovimiento
+│   │   └── AccionesFila
 │   ├── Modal
 │   │   ├── FormularioMovimiento
 │   │   └── ConfirmarEliminacion
@@ -200,7 +207,7 @@ Panel
 │       └── Paginado
 │
 ├── Etiquetas
-│   ├── FilaEtiqueta           (archivo: FilaEtiquetas.jsx)
+│   ├── FilaEtiqueta
 │   └── BarraAcciones
 │       ├── BotonAgregar
 │       └── Paginado
@@ -247,6 +254,7 @@ Consecuencias de esta decisión:
 | `etiquetas` | `Panel` | `useState` | Catálogo completo, compartido por tres secciones |
 | `etiquetasActivas` | `Panel` | `useState` | Subconjunto para el formulario de movimientos |
 | `errorEtiquetas` | `Panel` | `useState` | Error de carga del catálogo |
+| `periodo` | `Panel` | `useState` | Filtro compartido por movimientos y, luego, resumen y gráfico |
 | `pagina` | `Movimientos` | `useState` | Cambia por interacción del usuario |
 | `paginasData` | `Movimientos` | `useState` | Respuesta paginada del servicio |
 | `cargado` / `error` | `Movimientos` | `useState` | Feedback de red |
@@ -271,6 +279,14 @@ Si cada página pidiera sus propias etiquetas, habría tres copias y tres fuente
 - `etiquetasActivas`: solo las activas, porque el formulario de movimientos no debería permitir elegir una etiqueta dada de baja.
 
 Se piden juntas con `Promise.all` para no encadenar dos esperas.
+
+### Por qué el período vive en `Panel`
+
+Es el mismo razonamiento que las etiquetas: lo necesita `Movimientos` hoy, y lo van a necesitar `Resumen` y `Gráfico`. Si viviera dentro de `Movimientos`, cambiar de pestaña perdería la selección y habría que subirlo después.
+
+La consecuencia de tenerlo en memoria es que se pierde al recargar y vuelve al mes actual. Es intencional: el caso de uso es cargar el mes en curso.
+
+`<Movimientos>` lleva `key={`${anio}-${mes}`}`. No es para una lista: es la forma de resetear el estado interno (página, carga, datos) cuando cambia el período, sin un `useEffect` que sincronice a mano.
 
 ### Regla que se sigue
 
@@ -300,11 +316,11 @@ Panel (mount)
 ### Movimientos: paginación en el servidor
 
 ```text
-Cambia pagina
+Cambia la página, o el período (que remonta el componente por key)
   └── useEffect([pagina])
         └── cargarPaginas()
-              └── obtenerMovimientos({ pagina })
-                    └── { movimientos, paginasCant }
+              └── obtenerMovimientos({ pagina, mes, anio })
+                    └── { movimientos, paginasCant, total }
                           ├── fuera de rango → setPagina(...) y reintenta
                           └── setPaginasData(...) → render de la página
 ```
@@ -406,8 +422,9 @@ editarEtiqueta(id, cambios)        // → Etiqueta | null
 eliminarEtiqueta(id)               // → Etiqueta | null  (activa = false)
 
 // movimientos.js
-obtenerMovimientos({ pagina, porPagina })
-  // → { movimientos: Movimiento[], paginasCant: number }
+obtenerMovimientos({ pagina, porPagina, mes, anio })
+  // → { movimientos: Movimiento[], paginasCant: number, total: number }
+  // mes/anio opcionales: sin ellos devuelve todos los períodos
 crearMovimiento(datos)             // → Movimiento
 editarMovimiento(id, cambios)      // → Movimiento | null
 eliminarMovimiento(id)             // → Movimiento | null  (eliminado = true)
@@ -418,7 +435,8 @@ eliminarMovimientoDefinitivo(id)   // → Movimiento | null   (sin uso en la UI)
 ### Detalles que importan
 
 - `obtenerEtiquetas()` devuelve una **copia del array** (`[...etiquetas]`), pero los objetos son los mismos. Tratar el resultado como inmutable: mutar un objeto devuelto modifica el "servidor" mock.
-- `obtenerMovimientos()` filtra los eliminados, ordena por fecha descendente y corta la página. El `filter` crea un array nuevo, así que el `sort` no altera el original.
+- `obtenerMovimientos()` descarta los eliminados, **filtra por período**, ordena por fecha descendente y recién ahí corta la página. El orden importa: filtrar después del corte haría que la página mezcle meses. El `filter` crea un array nuevo, así que el `sort` no altera el original.
+- El filtro compara strings (`fecha.slice(0, 7) === "2026-09"`) y no `new Date(fecha).getMonth()`: una fecha ISO sin hora se interpreta como UTC y en Argentina cae el día anterior.
 - El borrado es lógico en ambos dominios: `eliminado` y `activa`. Los registros siguen en memoria.
 - `crearMovimiento()` y `crearEtiqueta()` no validan nada: aceptan tipos inválidos, montos negativos, etiquetas inexistentes o nombres repetidos. La validación hoy es solo la del HTML (`required`).
 - `editarMovimiento()` hace `Object.assign`, así que acepta cualquier campo, incluido `id` o `eliminado`, si el llamador los manda.
@@ -427,7 +445,7 @@ eliminarMovimientoDefinitivo(id)   // → Movimiento | null   (sin uso en la UI)
 
 ```js
 let idEtiquetas = 1006     // último id de la semilla de etiquetas
-let idMovimientos = 1013   // último id de la semilla de movimientos
+let idMovimientos = 1022   // último id de la semilla de movimientos
 
 generarIdEtiquetas()       // incrementa y devuelve → 1007, 1008...
 generarIdMovimientos()     // incrementa y devuelve → 1014, 1015...
@@ -506,6 +524,64 @@ Por qué acá sí se trae todo:
 
 ---
 
+## Filtro mensual
+
+La lista de movimientos se ve **de a un mes**. El selector está debajo de las pestañas y muestra mes y año.
+
+### Dónde vive el estado
+
+`Panel` guarda `periodo` como `{ mes, anio }` y lo pasa a `Movimientos`. Al recargar vuelve al mes actual, y cuando entre el router pasa a la URL (`?mes=2026-12`): un solo dueño, un solo cambio.
+
+### El servicio filtra antes de paginar
+
+`obtenerMovimientos({ pagina, porPagina, mes, anio })` hace, en orden:
+
+1. descarta eliminados,
+2. descarta los de otro período,
+3. ordena por fecha descendente,
+4. corta la página.
+
+Si el filtro fuera después del corte, la página 1 traería 5 movimientos de septiembre y la 2 mezclaría agosto: el paginador mentiría.
+
+`mes` y `anio` son opcionales. Sin ellos devuelve todo, así el mismo contrato sirve para una vista histórica y para el backend (`GET /movimientos?mes=12&anio=2026`).
+
+### Por qué se compara el string y no `Date`
+
+```js
+mov.fecha.slice(0, 7) === `${anio}-${String(mes).padStart(2, "0")}`
+```
+
+`new Date("2026-09-01")` se interpreta como UTC. En Argentina (UTC−3) cae el 31 de agosto a las 21, y `getMonth()` devuelve agosto. Comparar `"2026-09"` contra el string no tiene zona horaria ni parseo.
+
+### Guardar un movimiento de otro mes
+
+Si estás mirando diciembre y guardás un gasto con fecha 15/09, el movimiento no puede desaparecer de la vista:
+
+1. `FormularioMovimiento` le pasa los datos guardados a `Movimientos` (`alGuardar(datos)`).
+2. `Movimientos` compara el mes de `datos.fecha` con el período actual.
+3. Si difieren, pide el cambio a `Panel` y **no recarga a mano**: el `key` remonta el componente con el mes nuevo y el `useEffect` ya pide la página 1.
+
+La fecha inicial del formulario acompaña:
+
+| Estás mirando | Fecha inicial |
+| --- | --- |
+| El mes actual | Hoy |
+| Otro mes | El día 1 de ese mes |
+| Editando | La fecha original del movimiento |
+
+### Estado vacío
+
+Un mes sin movimientos muestra "No hay movimientos en julio de 2026." y, si no estás en el mes actual, un botón **Ir al mes actual**.
+
+Los meses en español van en minúscula dentro de una oración: `nombreMes()` devuelve minúscula, mientras `MESES` (para los `<select>`) viene capitalizado.
+
+### Limitaciones
+
+- El selector de años muestra los últimos 10, más el año seleccionado si quedó fuera de esa ventana. La regla definitiva es "desde el año más viejo con datos", que llega con el backend.
+- Los `<select>` son nativos: en Firefox el desplegable no sigue el tema oscuro. Se resuelve recién si se arma un selector propio.
+
+---
+
 ## Diseño responsive
 
 Tailwind es mobile-first: los estilos base aplican a celular y los prefijos (`sm:`, `lg:`) agregan cambios hacia arriba.
@@ -551,16 +627,25 @@ La lista de etiquetas no usa tabla HTML: usa `ul`/`li` con flex. Es más simple 
 
 ## Estilos y convenciones visuales
 
-### Paleta
+### Paleta y tema
 
-Definida en `tailwind.config.js`:
+Los colores base son variables CSS definidas en `src/index.css` y expuestas en `tailwind.config.js`:
 
-| Token | Hex | Uso |
-| --- | --- | --- |
-| `ink` | `#1C2321` | Texto principal; con opacidad (`ink/60`, `ink/10`) para secundarios y bordes |
-| `paper` | `#F7F5F0` | Fondo general |
-| `moss` | `#3A5A40` | Verde definido en la paleta, todavía sin uso |
-| `clay` | `#B5651D` | Color de las deudas |
+| Token | Claro | Oscuro | Uso |
+| --- | --- | --- | --- |
+| `--paper` | `247 245 240` | `18 22 26` | Fondo general |
+| `--ink` | `28 35 33` | `230 227 220` | Texto principal; con opacidad (`ink/60`, `ink/10`) para secundarios y bordes |
+| `--surface` | `255 255 255` | `26 32 36` | Inputs, botones y tarjetas |
+| `--scrim` | `28 35 33` | `0 0 0` | Velo del modal |
+
+Están en canales RGB (`rgb(var(--ink) / <alpha-value>)`) para que las opacidades de Tailwind sigan funcionando. `darkMode: 'class'`: el tema se activa con la clase `dark` en `<html>`.
+
+- **Oscuro por defecto.** El script inline del `<head>` aplica la clase antes de que React monte, leyendo `localStorage.tema`; si vale `'light'`, arranca claro. Sin ese script habría un flash claro en cada recarga.
+- `BotonTema` lee la clase del DOM y alterna clase + `localStorage`.
+- Regla para componentes nuevos: `bg-paper`, `text-ink`, `bg-surface`, `bg-scrim`; `dark:` solo para acentos (pills, montos, tabs).
+- `.dark` agrega `color-scheme: dark` para que selects, date pickers y scrollbars nativos acompañen.
+
+Colores fijos (no dependen del tema): `moss` `#3A5A40` (sin uso) y `clay` `#B5651D` (deudas).
 
 Tipografías: Inter para texto y JetBrains Mono declarada aunque sin uso; los números se alinean con `tabular-nums`.
 
@@ -589,10 +674,10 @@ Esta decisión mezcla presentación con datos. Es práctica para un mock; con un
 
 ```js
 export const TIPOS_MOVIMIENTO = Object.freeze({
-  Ingreso: { signo: '+', claseTexto: 'text-lime-500', colorGrafico: '#84CC16' },
-  Gasto:   { signo: '-', claseTexto: 'text-red-700',  colorGrafico: '#B91C1C' },
-  Deuda:   { signo: '-', claseTexto: 'text-clay',     colorGrafico: '#B5651D' },
-  Ahorro:  { signo: '',  claseTexto: 'text-blue-700', colorGrafico: '#1D4ED8' },
+  Ingreso: { signo: '+', claseTexto: 'text-lime-500 dark:text-lime-400', colorGrafico: '#84CC16' },
+  Gasto:   { signo: '-', claseTexto: 'text-red-700 dark:text-red-400',   colorGrafico: '#B91C1C' },
+  Deuda:   { signo: '-', claseTexto: 'text-clay dark:text-orange-400',   colorGrafico: '#B5651D' },
+  Ahorro:  { signo: '',  claseTexto: 'text-blue-700 dark:text-blue-400', colorGrafico: '#1D4ED8' },
 })
 ```
 
@@ -602,7 +687,7 @@ Se usa para tres cosas: opciones del `<select>`, color y signo del monto, y el c
 
 - Montos: `monto.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })`.
 - Fechas: `formatearFecha('2026-09-15')` → `15/09/26` (día/mes/año de dos dígitos).
-- El formulario genera la fecha de hoy en horario local, no con `toISOString()`, para no salir un día antes por la zona horaria.
+- El formulario arranca con una fecha coherente con el período: hoy si es el mes actual, el día 1 si es otro mes, y la fecha original al editar. Se genera en horario local, no con `toISOString()`, para no salir un día antes por la zona horaria.
 
 ---
 
@@ -613,7 +698,7 @@ Se usa para tres cosas: opciones del `<select>`, color y signo del monto, y el c
 | Pantalla | Carga | Error | Vacío |
 | --- | --- | --- | --- |
 | Panel (etiquetas) | Sin indicador | Mensaje rojo si falla | — |
-| Movimientos | `Cargando movimientos...` | Mensaje rojo | Texto con invitación a usar `+` |
+| Movimientos | `Cargando movimientos...` | Mensaje rojo | "No hay movimientos en {mes} de {año}" + botón **Ir al mes actual** |
 | Etiquetas | Sin indicador | No maneja | `Todavía no hay etiquetas cargadas.` |
 
 `Movimientos` además baja la opacidad de la lista (`opacity-50`) mientras recarga, en vez de desmontarla. Eso evita el salto de layout al cambiar de página.
@@ -645,6 +730,9 @@ Lo que falta:
 | Estado de etiquetas en `Panel` | Una sola carga, compartida por movimientos, etiquetas y gráfico |
 | Paginar movimientos en el servicio | Es el dominio que crece; el cliente no necesita la lista completa |
 | Paginar etiquetas en el cliente | Son pocas y `Panel` ya necesita el catálogo completo |
+| Período en `Panel`, no en `Movimientos` | Lo van a compartir Resumen y Gráfico; una sola fuente de verdad |
+| Filtrar antes de paginar | Si no, la página mezcla meses y el paginador miente |
+| Saltar al mes del movimiento guardado | Evita que un movimiento "desaparezca" de la vista |
 | Navegación por estado (`vista`) | Menos dependencias para tres secciones; el router queda para cuando haya auth |
 | Borrado lógico | Conserva historial y permite deshacer más adelante |
 | Montos como número y fechas ISO | Ordenar y formatear es simple; el formato es cosa de la vista |
@@ -659,13 +747,9 @@ Cosas que hoy funcionan a medias o que conviene arreglar antes de seguir:
 
 **Etiquetas**
 
-- El `+` ejecuta `alert("Pa crear etiquetas")`. Hasta que exista el formulario conviene ocultarlo (`{alAgregar && <BotonAgregar ... />}` en `BarraAcciones`).
-- El componente de fila está en `FilaEtiquetas.jsx` (plural) pero se llama `FilaEtiqueta` (singular). Conviene renombrar el archivo.
-- El estado inactivo se muestra como "Desuso" y con fondo rojo. "Inactiva" con un gris neutro es más coherente con `activa: false`; el rojo se lee como error.
-- `BarraAcciones` recibe `pagina` en vez de `paginaActual`. Hoy no se nota, pero puede mostrar una página fuera de rango.
-- Si no hay etiquetas, el early return esconde también la barra: no habría forma de crear la primera.
-- No hay estado de carga: al entrar rápido se ve el mensaje de vacío por un instante.
-- `alCambiarEtiquetas` se pasa desde `Panel` pero todavía no se usa.
+- Se pueden crear dos con el mismo nombre: el mock no valida; el backend debería tener un índice único por usuario.
+- El pill "Desuso" usa fondo rojo, que se lee como error; un gris neutro sería más coherente con `activa: false`.
+- `bg-yellow-400` con `text-white` tiene poco contraste.
 
 **Movimientos**
 
@@ -673,13 +757,15 @@ Cosas que hoy funcionan a medias o que conviene arreglar antes de seguir:
 - `ConfirmarEliminacion` muestra la fecha cruda (`2026-09-02`) en vez de formateada, y no maneja errores: si el servicio fallara, el botón quedaría en "Eliminando...".
 - `FormularioMovimiento` solo hace `console.error` si falla el guardado.
 - `BotonAgregar` tiene `aria-label="Agregar movimiento"` fijo. En etiquetas sería incorrecto cuando se active.
+- Después de crear o editar siempre se vuelve a la página 1; falta ir a la página del movimiento y resaltarlo.
+- El selector de años está limitado a los últimos 10 (ver *Filtro mensual*).
 
 **General**
 
 - No hay tests, linter ni Prettier.
 - No hay PropTypes ni TypeScript: los contratos de props viven en la cabeza y en este README.
 - `recharts` está instalado y sin usar.
-- Código sin uso: `desformatearFecha`, `obtenerMovimientosEliminados`, `eliminarMovimientoDefinitivo`, y todo el CRUD de etiquetas.
+- Código sin uso: `desformatearFecha`, `obtenerMovimientosEliminados`, `eliminarMovimientoDefinitivo`.
 - `Graficos` recibe `etiquetas` pero no lo usa.
 - `Panel` repite la lógica de carga en el efecto y en `recargarEtiquetas`.
 - Las funciones de formato de moneda están duplicadas en varios componentes.
@@ -688,13 +774,13 @@ Cosas que hoy funcionan a medias o que conviene arreglar antes de seguir:
 
 ## Próximos pasos
 
-1. **Crear etiquetas**: formulario con nombre y selector de color, modal reutilizando `Modal`, `crearEtiqueta()` y `alCambiarEtiquetas()` al guardar. Activar el `+` de `BarraAcciones`.
-2. **Editar y desactivar etiquetas**: acciones por fila, reutilizando el patrón de `Movimientos`.
-3. **Pulir la tabla de etiquetas**: renombrar el archivo, badge "Inactiva", orden por activas y nombre, estado de carga.
-4. **Gráfico**: usar `recharts` y los colores de `TIPOS_MOVIMIENTO`; necesita el catálogo y los movimientos.
-5. **Router y auth**: mover vistas a `Paginas/Admin/`, agregar login y separar datos por usuario.
-6. **API real**: reemplazar `Servicios/` por llamadas HTTP manteniendo los mismos contratos; ahí sí tiene sentido paginar también las etiquetas si crecen.
-7. **Calidad**: tests de los servicios y de la paginación, ESLint/Prettier, y extraer utilidades de formato.
+1. **Resumen del mes**: totales por tipo (ingreso, gasto, ahorro, deuda) y por etiqueta, sobre el período seleccionado.
+2. **`operacion` en Ahorro y Deuda**: `aporte`/`retiro` y `alta`/`pago`; saldos calculados, nunca guardados.
+3. **Gráfico**: recharts v3, gastos por etiqueta y evolución mensual.
+4. **Router y auth**: mover las vistas a rutas, login y separación por usuario.
+5. **API real**: reemplazar `Servicios/` por HTTP manteniendo los contratos (incluido `?mes=&anio=`).
+6. **Calidad**: tests de los servicios y del filtro, ESLint/Prettier, CI.
+7. **Captura por IA** (épica aparte): texto o audio de WhatsApp → borrador de movimiento, siempre con confirmación humana.
 
 ---
 
@@ -702,6 +788,7 @@ Cosas que hoy funcionan a medias o que conviene arreglar antes de seguir:
 
 - **Etiqueta**: categoría de un movimiento (Super, Alquiler, Gym...). Puede estar activa o dada de baja.
 - **Movimiento**: registro de dinero con tipo, monto, descripción, etiqueta y fecha.
+- **Período**: mes y año seleccionados (`{ mes, anio }`). Es el filtro que comparten movimientos y, más adelante, resumen y gráfico.
 - **Borrado lógico**: marcar un registro como eliminado/inactivo sin sacarlo de la estructura de datos.
 - **Paginación de servidor**: el servicio devuelve solo la página pedida y el total de páginas.
 - **Paginación de cliente**: el cliente recibe todo y corta la porción visible.
