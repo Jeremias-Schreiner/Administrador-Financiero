@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Layout from '../Estructuras/Layout'
 import Tabs from '../Estructuras/Tabs'
 
+import Resumen from './Resumen'
 import Movimientos from './Movimientos'
 import Etiquetas from './Etiquetas'
 import Graficos from './Graficos'
@@ -14,13 +15,14 @@ import { periodoActual } from '../Utils/fechas'
 const TITULO = 'Administrador Financiero'
 
 const SECCIONES = [
+  { id: 'resumen', texto: 'Resumen' },
   { id: 'movimientos', texto: 'Menú' },
   { id: 'etiquetas', texto: 'Etiquetas' },
   { id: 'graficos', texto: 'Gráfico' },
 ]
 
 function Panel() {
-  const [vista, setVista] = useState('movimientos')
+  const [vista, setVista] = useState('resumen')
   const [periodo, setPeriodo] = useState(periodoActual)
   const [etiquetas, setEtiquetas] = useState([])
   const [etiquetasActivas, setEtiquetasActivas] = useState([])
@@ -87,6 +89,15 @@ function Panel() {
         <p className="mb-4 text-sm text-red-600">
           No se pudieron cargar las etiquetas.
         </p>
+      )}
+
+      {vista === 'resumen' && (
+        <Resumen
+          etiquetas={etiquetas}
+          mes={periodo.mes}
+          anio={periodo.anio}
+          alCambiarPeriodo={setPeriodo}
+        />
       )}
 
       {vista === 'movimientos' && (
