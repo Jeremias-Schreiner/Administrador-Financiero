@@ -181,6 +181,33 @@ let movimientos = [
         etiquetaId: 1004,
         fecha: "2026-11-25",
         eliminado: false,
+    },
+        {
+        id: 1020,
+        tipo: "Ingreso",
+        monto: 2000000,
+        descripcion: "Sueldo Diciembre",
+        etiquetaId: 1003,
+        fecha: "2026-12-01",
+        eliminado: false,
+    },
+    {
+        id: 1021,
+        tipo: "Gasto",
+        monto: 450000,
+        descripcion: "Alquiler",
+        etiquetaId: 1001,
+        fecha: "2026-12-01",
+        eliminado: false,
+    },
+    {
+        id: 1022,
+        tipo: "Gasto",
+        monto: 31400,
+        descripcion: "Supermercado",
+        etiquetaId: 1000,
+        fecha: "2026-12-02",
+        eliminado: false,
     }
 ]
 

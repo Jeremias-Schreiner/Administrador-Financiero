@@ -9,7 +9,7 @@ export function generarIdEtiquetas(){
 
 // debe coincidir con el ultimo id usado en movimientos.js, si no el proximo
 // movimiento creado quedaria con un id duplicado
-let idMovimientos = 1019
+let idMovimientos = 1022
 export function generarIdMovimientos(){
     idMovimientos ++
     return idMovimientos
