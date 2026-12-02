@@ -9,6 +9,7 @@ import Graficos from './Graficos'
 import SelectorPeriodo from '../Componentes/SelectorPeriodo'
 
 import { obtenerEtiquetas, obtenerEtiquetasActivas } from '../Servicios/etiquetas'
+import { periodoActual } from '../Utils/fechas'
 
 const TITULO = 'Administrador Financiero'
 
@@ -17,11 +18,6 @@ const SECCIONES = [
   { id: 'etiquetas', texto: 'Etiquetas' },
   { id: 'graficos', texto: 'Gráfico' },
 ]
-
-function periodoActual() {
-  const hoy = new Date()
-  return { mes: hoy.getMonth() + 1, anio: hoy.getFullYear() }
-}
 
 function Panel() {
   const [vista, setVista] = useState('movimientos')

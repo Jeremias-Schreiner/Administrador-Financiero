@@ -8,6 +8,9 @@ import FormularioMovimiento from '../Componentes/FormularioMovimiento'
 import ConfirmarEliminacion from '../Componentes/ConfirmarEliminacion'
 
 import { obtenerMovimientos, eliminarMovimiento } from '../Servicios/movimientos'
+import { nombreMes } from '../Constantes/fechas'
+import { periodoActual } from '../Utils/fechas'
+
 
 function Movimientos({ etiquetas, etiquetasActivas, mes, anio, alCambiarPeriodo }) {
   const [pagina, setPagina] = useState(1)
@@ -54,9 +57,9 @@ function Movimientos({ etiquetas, etiquetasActivas, mes, anio, alCambiarPeriodo 
     cerrarModal()
 
     const [anioGuardado, mesGuardado] = datos.fecha.split("-").map((Number))
-    
-    if (mesGuardado !== mes || anioGuardado !== anio){
-      alCambiarPeriodo({mes: mesGuardado, anio: anioGuardado})
+
+    if (mesGuardado !== mes || anioGuardado !== anio) {
+      alCambiarPeriodo({ mes: mesGuardado, anio: anioGuardado })
       return
     }
 
@@ -115,6 +118,8 @@ function Movimientos({ etiquetas, etiquetasActivas, mes, anio, alCambiarPeriodo 
   }
 
   const { movimientos, paginasCant } = paginasData
+  const actual = periodoActual()
+  const esOtroMes = mes !== actual.mes || anio !== actual.anio
   const etiquetasMap = new Map(
     etiquetas.map((etique) => [etique.id, etique])
   )
@@ -122,8 +127,21 @@ function Movimientos({ etiquetas, etiquetasActivas, mes, anio, alCambiarPeriodo 
   return (
     <>
       {paginasCant === 0 ? (
-        <p>Todavía no hay movimientos para ese período. Apretá el botón + para cargar el primero.</p>
-      ) : (
+        <div className="rounded-xl border border-dashed border-ink/15 px-6 py-10 text-center">
+          <p className="text-sm text-ink/70">
+            No hay movimientos en {nombreMes(mes)} de {anio}.
+          </p>
+
+          {esOtroMes && (
+            <button
+              type="button"
+              onClick={() => alCambiarPeriodo(actual)}
+              className="mt-3 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Ir al mes actual
+            </button>
+          )}
+        </div>) : (
         <ul className={cargado ? 'opacity-50' : ''}>
           {movimientos.map((movimiento) => {
             const etiqueta = etiquetasMap.get(movimiento.etiquetaId)
