@@ -22,6 +22,7 @@ Este README documenta el frontend: qué hace, cómo está armado, cómo fluyen l
 - [La capa de servicios](#la-capa-de-servicios)
 - [Paginación: dos estrategias](#paginación-dos-estrategias)
 - [Filtro mensual](#filtro-mensual)
+- [Resumen mensual](#resumen-mensual)
 - [Diseño responsive](#diseño-responsive)
 - [Estilos y convenciones visuales](#estilos-y-convenciones-visuales)
 - [Estados de UI y accesibilidad](#estados-de-ui-y-accesibilidad)
@@ -36,6 +37,7 @@ Este README documenta el frontend: qué hace, cómo está armado, cómo fluyen l
 
 | Sección | Estado | Detalle |
 | --- | --- | --- |
+| Resumen | Funcional | Totales del mes por tipo, balance y gastos por etiqueta con porcentajes |
 | Movimientos | Funcional | Lista paginada y filtrada por mes/año, crear, editar y eliminar (borrado lógico) |
 | Etiquetas | Funcional | CRUD completo con borrado lógico ("Desuso") y paginado en el cliente |
 | Gráfico | Pendiente | Placeholder; `recharts` está instalado pero sin usar |
@@ -117,6 +119,7 @@ Administrador-Financiero/
         ├── index.css          # directivas de Tailwind y variables de tema
         ├── Paginas/           # vistas de primer nivel
         │   ├── Panel.jsx
+        │   ├── Resumen.jsx
         │   ├── Movimientos.jsx
         │   ├── Etiquetas.jsx
         │   └── Graficos.jsx
@@ -195,6 +198,11 @@ Panel
 │   ├── SelectorPeriodo        (salvo en Etiquetas)
 │   └── sección activa
 │
+├── Resumen
+│   ├── tarjetas por tipo
+│   ├── balance
+│   └── tabla de gastos por etiqueta
+│
 ├── Movimientos
 │   ├── Movimiento
 │   │   ├── Etiqueta
@@ -219,12 +227,13 @@ Panel
 
 ## Navegación sin router
 
-No hay URLs por sección. `Panel` guarda `vista` en `useState` y renderiza una de las tres páginas:
+No hay URLs por sección. `Panel` guarda `vista` en `useState` y renderiza una de las cuatro páginas:
 
 ```jsx
-const [vista, setVista] = useState('movimientos')
+const [vista, setVista] = useState('resumen')
 
 const SECCIONES = [
+  { id: 'resumen', texto: 'Resumen' },
   { id: 'movimientos', texto: 'Menú' },
   { id: 'etiquetas', texto: 'Etiquetas' },
   { id: 'graficos', texto: 'Gráfico' },
@@ -239,7 +248,7 @@ const SECCIONES = [
 
 Consecuencias de esta decisión:
 
-- Recargar siempre vuelve a `movimientos`.
+- Recargar siempre vuelve a `resumen`.
 - No se puede compartir un link a Etiquetas ni usar el botón Atrás.
 - Al cambiar de sección se **desmonta** la página anterior: se pierde la página del paginador y los modales abiertos.
 - Para un panel personal es aceptable; cuando haya login y rutas de admin, lo natural es migrar a React Router y mover las vistas a `Paginas/Admin/`.
@@ -251,10 +260,11 @@ Consecuencias de esta decisión:
 | Estado | Vive en | Tipo | Motivo |
 | --- | --- | --- | --- |
 | `vista` | `Panel` | `useState` | Decide qué página se muestra |
-| `etiquetas` | `Panel` | `useState` | Catálogo completo, compartido por tres secciones |
+| `etiquetas` | `Panel` | `useState` | Catálogo completo, compartido por Resumen, Movimientos, Etiquetas y Gráfico |
 | `etiquetasActivas` | `Panel` | `useState` | Subconjunto para el formulario de movimientos |
 | `errorEtiquetas` | `Panel` | `useState` | Error de carga del catálogo |
-| `periodo` | `Panel` | `useState` | Filtro compartido por movimientos y, luego, resumen y gráfico |
+| `periodo` | `Panel` | `useState` | Filtro compartido por resumen, movimientos y, más adelante, gráfico |
+| `resumen`, `error` | `Resumen` | `useState` | Respuesta del período y error de carga |
 | `pagina` | `Movimientos` | `useState` | Cambia por interacción del usuario |
 | `paginasData` | `Movimientos` | `useState` | Respuesta paginada del servicio |
 | `cargado` / `error` | `Movimientos` | `useState` | Feedback de red |
@@ -267,11 +277,12 @@ Consecuencias de esta decisión:
 
 `Panel` carga el catálogo una sola vez y lo pasa hacia abajo:
 
+- `Resumen` lo usa para resolver `etiquetaId → nombre` y color en la tabla de gastos, incluidas las etiquetas dadas de baja.
 - `Movimientos` lo necesita para resolver `etiquetaId → etiqueta` y mostrar el badge de cada fila, incluso si la etiqueta está inactiva.
 - `Etiquetas` lo muestra en la tabla, sin volver a pedirlo.
 - `Graficos` lo va a necesitar para nombres y colores.
 
-Si cada página pidiera sus propias etiquetas, habría tres copias y tres fuentes de verdad. Con el catálogo en `Panel` hay una sola carga y una sola recarga (`recargarEtiquetas`), que se pasa como `alCambiarEtiquetas` para después de crear, editar o desactivar.
+Si cada página pidiera sus propias etiquetas, habría varias copias y varias fuentes de verdad. Con el catálogo en `Panel` hay una sola carga y una sola recarga (`recargarEtiquetas`), que se pasa como `alCambiarEtiquetas` para después de crear, editar o desactivar.
 
 ### Por qué hay dos listas (`etiquetas` y `etiquetasActivas`)
 
@@ -282,7 +293,7 @@ Se piden juntas con `Promise.all` para no encadenar dos esperas.
 
 ### Por qué el período vive en `Panel`
 
-Es el mismo razonamiento que las etiquetas: lo necesita `Movimientos` hoy, y lo van a necesitar `Resumen` y `Gráfico`. Si viviera dentro de `Movimientos`, cambiar de pestaña perdería la selección y habría que subirlo después.
+Es el mismo razonamiento que las etiquetas: lo usan `Movimientos` y `Resumen` hoy, y lo va a necesitar `Gráfico`. Si viviera dentro de `Movimientos`, cambiar de pestaña perdería la selección y habría que subirlo después.
 
 La consecuencia de tenerlo en memoria es que se pierde al recargar y vuelve al mes actual. Es intencional: el caso de uso es cargar el mes en curso.
 
@@ -308,6 +319,7 @@ Panel (mount)
               ├── setEtiquetasActivas(activas)
               └── setErrorEtiquetas(null)
                     ↓ props
+        ├── Resumen(etiquetas, mes, anio)           → su propio fetch del resumen
         ├── Movimientos(etiquetas, etiquetasActivas) → su propio fetch de movimientos
         ├── Etiquetas(etiquetas, alCambiarEtiquetas) → solo render
         └── Graficos(etiquetas)                      → futuro gráfico
@@ -352,6 +364,22 @@ Panel ya cargó etiquetas
 ```
 
 No hay fetch en `Etiquetas`. Cambiar de página no dispara ninguna espera: es un `slice` sobre datos que ya están en memoria.
+
+### Resumen: un pedido por período
+
+```text
+Cambia el período (o monta la pestaña)
+  └── useEffect([mes, anio])
+        ├── setResumen(null)          → vuelve a "Cargando..."
+        └── obtenerResumen({ mes, anio })
+              └── { cantidad, totales, balance, porEtiqueta }
+                    ├── cantidad === 0 → estado vacío
+                    ├── totales       → cuatro tarjetas
+                    ├── balance       → línea destacada
+                    └── porEtiqueta   → tabla de gastos (filtrada y ordenada acá)
+```
+
+A diferencia de `Movimientos`, no lleva `key` en `Panel`: la página no tiene paginado propio, así que el `useEffect` con `[mes, anio]` alcanza. El `setResumen(null)` evita mostrar los números del mes anterior mientras llega la respuesta.
 
 ---
 
@@ -425,6 +453,8 @@ eliminarEtiqueta(id)               // → Etiqueta | null  (activa = false)
 obtenerMovimientos({ pagina, porPagina, mes, anio })
   // → { movimientos: Movimiento[], paginasCant: number, total: number }
   // mes/anio opcionales: sin ellos devuelve todos los períodos
+obtenerResumen({ mes, anio })
+  // → { cantidad, totales, balance, porEtiqueta }
 crearMovimiento(datos)             // → Movimiento
 editarMovimiento(id, cambios)      // → Movimiento | null
 eliminarMovimiento(id)             // → Movimiento | null  (eliminado = true)
@@ -437,6 +467,7 @@ eliminarMovimientoDefinitivo(id)   // → Movimiento | null   (sin uso en la UI)
 - `obtenerEtiquetas()` devuelve una **copia del array** (`[...etiquetas]`), pero los objetos son los mismos. Tratar el resultado como inmutable: mutar un objeto devuelto modifica el "servidor" mock.
 - `obtenerMovimientos()` descarta los eliminados, **filtra por período**, ordena por fecha descendente y recién ahí corta la página. El orden importa: filtrar después del corte haría que la página mezcle meses. El `filter` crea un array nuevo, así que el `sort` no altera el original.
 - El filtro compara strings (`fecha.slice(0, 7) === "2026-09"`) y no `new Date(fecha).getMonth()`: una fecha ISO sin hora se interpreta como UTC y en Argentina cae el día anterior.
+- `obtenerMovimientos()` y `obtenerResumen()` comparten `movimientosDelPeriodo(mes, anio)`, una función privada del módulo. Una sola definición del filtro para las dos vistas; el backend la reemplaza por un `WHERE` sobre el período.
 - El borrado es lógico en ambos dominios: `eliminado` y `activa`. Los registros siguen en memoria.
 - `crearMovimiento()` y `crearEtiqueta()` no validan nada: aceptan tipos inválidos, montos negativos, etiquetas inexistentes o nombres repetidos. La validación hoy es solo la del HTML (`required`).
 - `editarMovimiento()` hace `Object.assign`, así que acepta cualquier campo, incluido `id` o `eliminado`, si el llamador los manda.
@@ -582,6 +613,129 @@ Los meses en español van en minúscula dentro de una oración: `nombreMes()` de
 
 ---
 
+## Resumen mensual
+
+Es la pestaña inicial: el dashboard del período seleccionado. Responde *"¿cómo vengo este mes?"* antes de mostrar el detalle.
+
+### Qué muestra
+
+| Bloque | Contenido |
+| --- | --- |
+| Cuatro tarjetas | Total de `Ingreso`, `Gasto`, `Ahorro` y `Deuda` del período |
+| Balance | `totales.Ingreso − totales.Gasto` |
+| Tabla | Gastos agrupados por etiqueta, con monto y porcentaje sobre el total de gastos |
+
+Los importes usan los colores de `TIPOS_MOVIMIENTO` (`claseTexto`), y el balance se pinta verde si es mayor o igual a cero y rojo si es negativo.
+
+### El contrato
+
+```js
+obtenerResumen({ mes, anio })
+// → {
+//     cantidad: 8,
+//     totales: { Ingreso: 1700000, Gasto: 449526.18, Ahorro: 200000, Deuda: 54526.41 },
+//     balance: 1250473.82,
+//     porEtiqueta: [
+//       { etiquetaId: 1004, cantidad: 2, porTipo: { Deuda: 54526.41, Gasto: 15400 } },
+//       { etiquetaId: 1005, cantidad: 1, porTipo: { Ahorro: 200000 } },
+//       ...
+//     ],
+//   }
+```
+
+La forma es estable: `totales` siempre trae las cuatro claves (en cero si no hubo movimientos) y `porEtiqueta` siempre es un array. Un mes sin movimientos devuelve `cantidad: 0`, todo en cero y `porEtiqueta: []`.
+
+### `porTipo` en vez de un `total`
+
+Cada etiqueta acumula sus montos **separados por tipo**:
+
+```js
+{ etiquetaId: 1004, cantidad: 2, porTipo: { Deuda: 54526.41, Gasto: 15400 } }
+```
+
+No hay un campo `total` que sume todo, y es a propósito. Sumar $ 54.526,41 de deuda con $ 15.400 de gasto da un número que no responde ninguna pregunta: no es "cuánto gasté" ni "cuánto me quedó". Cada consumidor usa la clave que necesita:
+
+```js
+resumen.porEtiqueta.filter((e) => e.porTipo.Gasto)               // etiquetas con gasto
+resumen.porEtiqueta.filter((e) => e.porTipo.Ingreso)             // etiquetas con ingreso
+```
+
+`cantidad` es la cantidad de movimientos de esa etiqueta en el período, sin importar el tipo.
+
+### El balance no incluye Ahorro ni Deuda
+
+```js
+balance: totales.Ingreso - totales.Gasto
+```
+
+Ahorro no es un gasto: la plata sale de la cuenta pero sigue siendo tuya, y restarla haría que el mes en que más ahorrás parezca el peor. Deuda es mixta: hoy los datos son **pagos** de cuotas (egresos reales), pero cuando llegue `operacion` el alta de una deuda va a ser lo contrario, deuda nueva que no sacó plata hoy. Por eso ninguno de los dos entra en la resta; se muestran en sus tarjetas y la línea de balance aclara en pantalla qué incluye.
+
+Si más adelante hace falta el otro número, es una métrica distinta con nombre explícito (*flujo de caja* = `Ingreso − Gasto − Ahorro − Deuda`), no un cambio silencioso del balance.
+
+### Los porcentajes
+
+Se calculan en la página, sobre el total del **tipo** que se muestra:
+
+```js
+const porcentaje = (porTipo.Gasto / resumen.totales.Gasto) * 100
+```
+
+Nunca sobre el volumen de la etiqueta, que mezcla tipos. El denominador es seguro: la tabla solo se renderiza si hay al menos una etiqueta con gasto, así que `totales.Gasto` no puede ser cero.
+
+### El orden vive en la vista
+
+El servicio **no ordena** `porEtiqueta`. La tabla de gastos ordena por gasto:
+
+```js
+const gastos = resumen.porEtiqueta
+  .filter((e) => e.porTipo.Gasto)
+  .sort((a, b) => b.porTipo.Gasto - a.porTipo.Gasto)
+```
+
+`filter` devuelve un array nuevo, así que el `sort` no muta la respuesta del servicio. Si mañana la tabla muestra ingresos, se reordena por `porTipo.Ingreso` sin tocar el servicio.
+
+### Un solo recorrido
+
+`obtenerResumen` acumula totales globales y por etiqueta en la misma pasada, con un `Map` cuya clave es `etiquetaId`. Es el patrón que después replica el backend con `GROUP BY etiqueta_id, tipo`:
+
+```js
+for (const mov of movimientoPeriodo) {
+  totales[mov.tipo] = (totales[mov.tipo] ?? 0) + mov.monto
+
+  const acumulado = acumuladorPorEtiqueta.get(mov.etiquetaId) ?? {
+    cantidad: 0,
+    porTipo: {}
+  }
+
+  acumulado.cantidad += 1
+  acumulado.porTipo[mov.tipo] = (acumulado.porTipo[mov.tipo] ?? 0) + mov.monto
+  acumuladorPorEtiqueta.set(mov.etiquetaId, acumulado)
+}
+```
+
+El `?? 0` protege contra un tipo inesperado: sin él, `undefined + monto` daría `NaN` y contaminaría la tarjeta.
+
+### Estado vacío
+
+Mismo criterio que `Movimientos`: si `cantidad === 0`, se muestra "No hay movimientos en {mes} de {año}." y, si el período no es el actual, el botón **Ir al mes actual**.
+
+Hay un segundo caso, más raro: un mes con movimientos pero sin gastos (solo ingresos o solo ahorro). Ahí las tarjetas y el balance se muestran igual, y en lugar de la tabla aparece "No hubo gastos en {mes} de {año}."
+
+### Detalles de la tabla
+
+- La columna **Etiqueta** resuelve `etiquetaId → nombre` con el catálogo que recibe de `Panel`, e incluye un punto con el color de la etiqueta. Si la etiqueta ya no existe, cae en `Etiqueta {id}` con punto gris.
+- Las etiquetas dadas de baja se muestran igual: el historial no se reescribe.
+- Monto y porcentaje llevan `whitespace-nowrap` para que los importes no se corten en dos líneas en mobile.
+- El pie repite el total de gastos, que coincide con la suma de las filas.
+
+### Lo que todavía no muestra
+
+- **Ingresos por etiqueta**: es el mismo bloque con `porTipo.Ingreso`. No se agregó porque hoy hay una sola fuente de ingreso y no aporta.
+- **Desglose de Ahorro y Deuda por etiqueta**: aparecen solo como totales en las tarjetas.
+- **Comparación con meses anteriores**: requiere la serie temporal que va a consumir `Gráfico`.
+
+---
+
 ## Diseño responsive
 
 Tailwind es mobile-first: los estilos base aplican a celular y los prefijos (`sm:`, `lg:`) agregan cambios hacia arriba.
@@ -685,7 +839,7 @@ Se usa para tres cosas: opciones del `<select>`, color y signo del monto, y el c
 
 ### Formato de números y fechas
 
-- Montos: `monto.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })`.
+- Montos: `monto.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })`. `Resumen` crea sus `Intl.NumberFormat` una sola vez a nivel de módulo, en lugar de instanciarlos en cada render.
 - Fechas: `formatearFecha('2026-09-15')` → `15/09/26` (día/mes/año de dos dígitos).
 - El formulario arranca con una fecha coherente con el período: hoy si es el mes actual, el día 1 si es otro mes, y la fecha original al editar. Se genera en horario local, no con `toISOString()`, para no salir un día antes por la zona horaria.
 
@@ -699,6 +853,7 @@ Se usa para tres cosas: opciones del `<select>`, color y signo del monto, y el c
 | --- | --- | --- | --- |
 | Panel (etiquetas) | Sin indicador | Mensaje rojo si falla | — |
 | Movimientos | `Cargando movimientos...` | Mensaje rojo | "No hay movimientos en {mes} de {año}" + botón **Ir al mes actual** |
+| Resumen | `Cargando resumen...` | Mensaje rojo | "No hay movimientos en {mes} de {año}" + botón **Ir al mes actual** |
 | Etiquetas | Sin indicador | No maneja | `Todavía no hay etiquetas cargadas.` |
 
 `Movimientos` además baja la opacidad de la lista (`opacity-50`) mientras recarga, en vez de desmontarla. Eso evita el salto de layout al cambiar de página.
@@ -732,8 +887,10 @@ Lo que falta:
 | Paginar etiquetas en el cliente | Son pocas y `Panel` ya necesita el catálogo completo |
 | Período en `Panel`, no en `Movimientos` | Lo van a compartir Resumen y Gráfico; una sola fuente de verdad |
 | Filtrar antes de paginar | Si no, la página mezcla meses y el paginador miente |
+| Balance = ingreso − gasto | Ahorro y deuda no son egresos del mes; restarlos haría que ahorrar parezca gastar |
+| Abrir en Resumen | Primero "¿cómo vengo?", después el detalle de movimientos |
 | Saltar al mes del movimiento guardado | Evita que un movimiento "desaparezca" de la vista |
-| Navegación por estado (`vista`) | Menos dependencias para tres secciones; el router queda para cuando haya auth |
+| Navegación por estado (`vista`) | Menos dependencias para cuatro secciones; el router queda para cuando haya auth |
 | Borrado lógico | Conserva historial y permite deshacer más adelante |
 | Montos como número y fechas ISO | Ordenar y formatear es simple; el formato es cosa de la vista |
 | Sin TypeScript ni librería de estado | El proyecto es chico y se prioriza aprender los fundamentos de React |
@@ -760,6 +917,12 @@ Cosas que hoy funcionan a medias o que conviene arreglar antes de seguir:
 - Después de crear o editar siempre se vuelve a la página 1; falta ir a la página del movimiento y resaltarlo.
 - El selector de años está limitado a los últimos 10 (ver *Filtro mensual*).
 
+**Resumen**
+
+- El bloque de estado vacío está duplicado con `Movimientos`; al tercer uso conviene un `EstadoVacio` con props `mensaje` y `alIrAlMesActual`.
+- Si el resumen responde antes que el catálogo de etiquetas, la tabla muestra `Etiqueta {id}` durante un instante.
+- Solo desglosa gastos por etiqueta; ingresos, ahorro y deuda quedan como totales en las tarjetas.
+
 **General**
 
 - No hay tests, linter ni Prettier.
@@ -774,13 +937,12 @@ Cosas que hoy funcionan a medias o que conviene arreglar antes de seguir:
 
 ## Próximos pasos
 
-1. **Resumen del mes**: totales por tipo (ingreso, gasto, ahorro, deuda) y por etiqueta, sobre el período seleccionado.
-2. **`operacion` en Ahorro y Deuda**: `aporte`/`retiro` y `alta`/`pago`; saldos calculados, nunca guardados.
-3. **Gráfico**: recharts v3, gastos por etiqueta y evolución mensual.
-4. **Router y auth**: mover las vistas a rutas, login y separación por usuario.
-5. **API real**: reemplazar `Servicios/` por HTTP manteniendo los contratos (incluido `?mes=&anio=`).
-6. **Calidad**: tests de los servicios y del filtro, ESLint/Prettier, CI.
-7. **Captura por IA** (épica aparte): texto o audio de WhatsApp → borrador de movimiento, siempre con confirmación humana.
+1. **`operacion` en Ahorro y Deuda**: `aporte`/`retiro` y `alta`/`pago`; saldos calculados, nunca guardados.
+2. **Gráfico**: recharts v3, gastos por etiqueta y evolución mensual con selector de rango (3, 6 o 12 meses) sobre un `obtenerSerie({ desde, hasta })` que reutiliza el filtro.
+3. **Router y auth**: mover las vistas a rutas, login y separación por usuario.
+4. **API real**: reemplazar `Servicios/` por HTTP manteniendo los contratos (incluido `?mes=&anio=`).
+5. **Calidad**: tests de los servicios y del filtro, ESLint/Prettier, CI.
+6. **Captura por IA** (épica aparte): texto o audio de WhatsApp → borrador de movimiento, siempre con confirmación humana.
 
 ---
 
@@ -788,7 +950,8 @@ Cosas que hoy funcionan a medias o que conviene arreglar antes de seguir:
 
 - **Etiqueta**: categoría de un movimiento (Super, Alquiler, Gym...). Puede estar activa o dada de baja.
 - **Movimiento**: registro de dinero con tipo, monto, descripción, etiqueta y fecha.
-- **Período**: mes y año seleccionados (`{ mes, anio }`). Es el filtro que comparten movimientos y, más adelante, resumen y gráfico.
+- **Período**: mes y año seleccionados (`{ mes, anio }`). Es el filtro que comparten resumen, movimientos y, más adelante, gráfico.
+- **Balance**: `Ingreso − Gasto` del período. No incluye Ahorro ni Deuda, que se muestran aparte.
 - **Borrado lógico**: marcar un registro como eliminado/inactivo sin sacarlo de la estructura de datos.
 - **Paginación de servidor**: el servicio devuelve solo la página pedida y el total de páginas.
 - **Paginación de cliente**: el cliente recibe todo y corta la porción visible.
