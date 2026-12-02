@@ -9,7 +9,7 @@ import ConfirmarEliminacion from '../Componentes/ConfirmarEliminacion'
 
 import { obtenerMovimientos, eliminarMovimiento } from '../Servicios/movimientos'
 
-function Movimientos({ etiquetas, etiquetasActivas, mes, anio }) {
+function Movimientos({ etiquetas, etiquetasActivas, mes, anio, alCambiarPeriodo }) {
   const [pagina, setPagina] = useState(1)
   const [paginasData, setPaginasData] = useState(null)
   const [cargado, setCargado] = useState(true)
@@ -50,8 +50,17 @@ function Movimientos({ etiquetas, etiquetasActivas, mes, anio }) {
     }
   }
 
-  async function manejarGuardado() {
+  async function manejarGuardado(datos) {
     cerrarModal()
+
+    const [anioGuardado, mesGuardado] = datos.fecha.split("-").map((Number))
+    
+    if (mesGuardado !== mes || anioGuardado !== anio){
+      alCambiarPeriodo({mes: mesGuardado, anio: anioGuardado})
+      return
+    }
+
+
     await recargarLista()
   }
 
@@ -166,6 +175,8 @@ function Movimientos({ etiquetas, etiquetasActivas, mes, anio }) {
           <FormularioMovimiento
             etiquetas={etiquetasActivas}
             movimientoEditando={movimientoEditando}
+            mes={mes}
+            anio={anio}
             alGuardar={manejarGuardado}
           />
         )}

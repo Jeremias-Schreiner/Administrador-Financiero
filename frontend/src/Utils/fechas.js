@@ -17,3 +17,8 @@ export function desformatearFecha(fechaVisual){
     fechaList[0] = "20" + fechaList[0] 
     return fechaList.join('-')
 }
+
+export function periodoActual() {
+    const hoy = new Date()
+    return { mes: hoy.getMonth() + 1, anio: hoy.getFullYear() }
+}

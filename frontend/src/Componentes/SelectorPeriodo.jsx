@@ -1,14 +1,19 @@
 import { MESES } from "../Constantes/fechas"
 
-const ANIOS_HACIA_ATRAS = 5
+const ANIOS_HACIA_ATRAS = 10
 function SelectorPeriodo({ mes, anio, alCambiar }) {
     const claseCampo =
         "rounded-lg border border-ink/15 bg-surface px-2 py-1 text-sm text-ink shadow-sm " +
         "focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
 
     const anioActual = new Date().getFullYear()
+    const desde = Math.min(anioActual - ANIOS_HACIA_ATRAS, anio)
+    const hasta = Math.max(anioActual, anio)
+
     const anios = []
-    for (let a = anioActual - ANIOS_HACIA_ATRAS; a <= anioActual; a++) anios.push(a)
+    for (let a = desde; a <= hasta; a++) {
+        anios.push(a)
+    }
 
     return (
         <div className="mb-4 flex flex-wrap items-center justify-end gap-2">

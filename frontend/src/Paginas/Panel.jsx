@@ -100,6 +100,7 @@ function Panel() {
           etiquetasActivas={etiquetasActivas}
           mes={periodo.mes}
           anio={periodo.anio}
+          alCambiarPeriodo={setPeriodo}
         />
       )}
 

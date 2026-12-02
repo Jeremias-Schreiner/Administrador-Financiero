@@ -5,18 +5,24 @@ import { useState } from "react"
 
 import { crearMovimiento, editarMovimiento } from "../Servicios/movimientos"
 
-function FormularioMovimiento({ etiquetas, alGuardar, movimientoEditando }) {
+// enero = 0. Sigue siendo un crimen.
+function fechaInicial(mes, anio) {
     const hoy = new Date()
-    // que quilombo la fehca en js, quien fue el criminal que se le ocurrio que el primer
-    // mes sea 0???? ENERO = 0??????????
-    const fechaHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`
+    const esMesActual =
+        mes === hoy.getMonth() + 1 && anio === hoy.getFullYear()
 
+    const dia = esMesActual ? hoy.getDate() : 1
+
+    return `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`
+}
+
+function FormularioMovimiento({ etiquetas, alGuardar, movimientoEditando, mes, anio }) {
     // Si bien es mov nuevo representa tanto el nuevo como
     // el editado en caso de existir
     const [movimientoNuevo, setMovimientoNuevo] = useState({
         tipo: movimientoEditando?.tipo ?? "",
         monto: movimientoEditando != null ? String(movimientoEditando.monto) : "", descripcion: movimientoEditando?.descripcion ?? "",
-        fecha: movimientoEditando?.fecha ?? fechaHoy,
+        fecha: movimientoEditando?.fecha ?? fechaInicial(mes, anio),
         etiquetaId: movimientoEditando?.etiquetaId != null ? String(movimientoEditando.etiquetaId) : ""
     })
     const [movimientoEnviado, setMovimientoEnviado] = useState(false)
@@ -41,7 +47,7 @@ function FormularioMovimiento({ etiquetas, alGuardar, movimientoEditando }) {
                     setMovimientoEnviado(true)
                     if (movimientoEditando) await editarMovimiento(movimientoEditando.id, datos)
                     else await crearMovimiento(datos)
-                    await alGuardar()
+                    await alGuardar(datos)
                 } catch (error) {
                     console.error(error) // por ahora, más adelante mostramos algo en el form
                 } finally {
