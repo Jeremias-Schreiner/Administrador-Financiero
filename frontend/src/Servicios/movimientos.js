@@ -211,17 +211,22 @@ let movimientos = [
     }
 ]
 
+function movimientosDelPeriodo(mes, anio) {
+    const periodo = `${anio}-${String(mes).padStart(2, "0")}`
+
+    return movimientos
+        .filter((mov) => !mov.eliminado)
+        .filter((mov) => mov.fecha.slice(0, 7) === periodo)
+}
+
 export async function obtenerMovimientos({ pagina = 1, porPagina = 5, mes, anio } = {}) {
     await esperar()
 
-    const movimientosAux = movimientos
-        .filter((mov) => !mov.eliminado)
-        .filter((mov) => {
-            if (mes == null || anio == null) return true
-            const periodo = `${anio}-${String(mes).padStart(2, "0")}`
-            return mov.fecha.slice(0, 7) === periodo
-        })
-        .sort((movA, movB) => movB.fecha.localeCompare(movA.fecha))
+    const base = mes == null || anio == null
+        ? movimientos.filter((mov) => !mov.eliminado)
+        : movimientosDelPeriodo(mes, anio)
+
+    const movimientosAux = base.sort((movA, movB) => movB.fecha.localeCompare(movA.fecha))
 
     const inicioPagina = (pagina - 1) * porPagina
     const paginaMovimiento = movimientosAux.slice(inicioPagina, inicioPagina + porPagina)
@@ -284,4 +289,42 @@ export async function eliminarMovimientoDefinitivo(id) {
     if (movimientoEliminar)
         return movimientoEliminar
     return null
+}
+
+export async function obtenerResumen({ mes, anio }) {
+    await esperar()
+
+    const movimientoPeriodo = movimientosDelPeriodo(mes, anio)
+
+    const totales = {
+        Ingreso: 0,
+        Gasto: 0,
+        Ahorro: 0,
+        Deuda: 0
+    }
+    const acumuladorPorEtiqueta = new Map()
+
+    for (const mov of movimientoPeriodo) {
+        totales[mov.tipo] = (totales[mov.tipo] ?? 0) + mov.monto
+
+        const acumulado = acumuladorPorEtiqueta.get(mov.etiquetaId) ?? {
+            cantidad: 0,
+            porTipo: {}
+        }
+
+        acumulado.cantidad += 1
+        acumulado.porTipo[mov.tipo] = (acumulado.porTipo[mov.tipo] ?? 0) + mov.monto
+
+        acumuladorPorEtiqueta.set(mov.etiquetaId, acumulado)
+    }
+
+    const porEtiqueta = [...acumuladorPorEtiqueta.entries()]
+        .map(([etiquetaId, datos]) => ({ etiquetaId, ...datos }))
+
+    return {
+        cantidad: movimientoPeriodo.length,
+        totales,
+        balance: totales.Ingreso - totales.Gasto,
+        porEtiqueta
+    }
 }
